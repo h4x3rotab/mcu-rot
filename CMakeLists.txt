@@ -16,6 +16,7 @@ endif()
 option(EMULATION_MODE "Build for emulation (no hardware dependencies)" ON)
 option(ENABLE_TESTS "Build test suite" ON)
 option(ENABLE_SECURE_BOOT "Enable secure boot features" OFF)
+option(USE_RUST_CRYPTO "Use Rust crypto library for production implementations" OFF)
 
 # SDK Path (to be configured when SDK is available)
 if(NOT EMULATION_MODE)
@@ -105,14 +106,65 @@ set(DRIVER_SOURCES
 # In emulation mode, we use the existing driver files which have
 # conditional compilation for emulation vs hardware
 
+# Rust crypto library integration
+if(USE_RUST_CRYPTO)
+    # Build Rust library
+    set(RUST_CRYPTO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/rust_crypto)
+    set(RUST_CRYPTO_LIB ${RUST_CRYPTO_DIR}/target/release/libmcu_rot_crypto.a)
+    
+    add_custom_target(rust_crypto_build
+        COMMAND cargo build --release
+        WORKING_DIRECTORY ${RUST_CRYPTO_DIR}
+        COMMENT "Building Rust crypto library"
+    )
+    
+    add_custom_command(
+        OUTPUT ${RUST_CRYPTO_LIB}
+        COMMAND cargo build --release
+        WORKING_DIRECTORY ${RUST_CRYPTO_DIR}
+        COMMENT "Building Rust crypto library"
+    )
+    
+    # Add Rust library as imported target
+    add_library(rust_crypto STATIC IMPORTED)
+    set_target_properties(rust_crypto PROPERTIES
+        IMPORTED_LOCATION ${RUST_CRYPTO_LIB}
+    )
+    add_dependencies(rust_crypto rust_crypto_build)
+    
+    # Additional system libraries needed by Rust
+    if(UNIX AND NOT APPLE)
+        set(RUST_SYSTEM_LIBS dl pthread m)
+    elseif(APPLE)
+        set(RUST_SYSTEM_LIBS pthread m)
+    endif()
+    
+    set(CRYPTO_LIBS rust_crypto ${RUST_SYSTEM_LIBS})
+else()
+    set(CRYPTO_LIBS "")
+endif()
+
+# Conditional crypto sources
+if(USE_RUST_CRYPTO)
+    set(CRYPTO_IMPL_SOURCES src/crypto/rust_crypto_impl.c)
+else()
+    set(CRYPTO_IMPL_SOURCES src/crypto/crypto_stub.c)
+endif()
+
 # Main executable
 add_executable(${PROJECT_NAME}
     ${CORE_SOURCES}
     ${CRYPTO_SOURCES}
-    src/crypto/crypto_stub.c  # Add stub implementations
+    ${CRYPTO_IMPL_SOURCES}
     ${PROTOCOL_SOURCES}
     ${DRIVER_SOURCES}
 )
+
+# Link Rust crypto library if enabled
+if(USE_RUST_CRYPTO)
+    target_link_libraries(${PROJECT_NAME} ${CRYPTO_LIBS})
+    target_compile_definitions(${PROJECT_NAME} PRIVATE USE_RUST_CRYPTO)
+endif()
 
 # Apply compiler flags
 target_compile_options(${PROJECT_NAME} PRIVATE

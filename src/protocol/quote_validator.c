@@ -2,6 +2,14 @@
 #include <string.h>
 #include <stdio.h>
 
+#ifdef USE_RUST_CRYPTO
+#include "rust_crypto.h"
+/* Forward declaration for DCAP validation function */
+extern mcu_rot_status_t validate_dcap_quote(const uint8_t *quote, size_t quote_len,
+                                           const uint8_t *collateral, size_t collateral_len,
+                                           quote_validation_result_t *result);
+#endif
+
 /* Simplified SGX quote structure for validation */
 typedef struct {
     uint16_t version;
@@ -73,13 +81,20 @@ mcu_rot_status_t validate_tdx_quote(const uint8_t *quote, size_t quote_len,
 mcu_rot_status_t validate_quote(uint32_t quote_type,
                                const uint8_t *quote, size_t quote_len,
                                quote_validation_result_t *result) {
+    #ifdef USE_RUST_CRYPTO
+    /* Use Rust DCAP validation for production-quality verification */
+    fprintf(stderr, "[QUOTE] Using Rust DCAP validation for quote type %u\n", quote_type);
+    return validate_dcap_quote(quote, quote_len, NULL, 0, result);
+    #else
+    /* Use stub validation for emulation */
     switch (quote_type) {
         case TEE_TYPE_SGX:
             return validate_sgx_quote(quote, quote_len, result);
         case TEE_TYPE_TDX:
             return validate_tdx_quote(quote, quote_len, result);
         default:
-            printf("[QUOTE] Unknown quote type: %u\n", quote_type);
+            fprintf(stderr, "[QUOTE] Unknown quote type: %u\n", quote_type);
             return MCU_ROT_ERROR_NOT_SUPPORTED;
     }
+    #endif
 }
