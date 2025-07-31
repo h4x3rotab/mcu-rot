@@ -1,0 +1,63 @@
+# Build directories
+build/
+out/
+Debug/
+Release/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Compiled files
+*.o
+*.a
+*.so
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+
+# SDK (if downloaded)
+SDK_*/
+mcuxpresso/
+
+# Test outputs
+test_results/
+coverage/
+*.gcov
+*.gcda
+*.gcno
+
+# Documentation
+docs/html/
+docs/latex/
+doxygen_output/
+
+# Security artifacts (never commit these)
+*.key
+*.pem
+*.der
+secrets/
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+
+# Python cache (for tools)
+__pycache__/
+*.pyc
+*.pyo
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+_deps/
