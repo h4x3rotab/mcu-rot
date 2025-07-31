@@ -18,7 +18,9 @@ option(ENABLE_TESTS "Build test suite" ON)
 option(ENABLE_SECURE_BOOT "Enable secure boot features" OFF)
 
 # SDK Path (to be configured when SDK is available)
-set(SDK_PATH "${CMAKE_CURRENT_SOURCE_DIR}/SDK_2_14_0_LPC55S69" CACHE PATH "Path to NXP MCUXpresso SDK")
+if(NOT EMULATION_MODE)
+    set(SDK_PATH "${CMAKE_CURRENT_SOURCE_DIR}/SDK_2_14_0_LPC55S69" CACHE PATH "Path to NXP MCUXpresso SDK")
+endif()
 
 # Compiler settings
 set(CMAKE_C_STANDARD 11)
@@ -100,20 +102,14 @@ set(DRIVER_SOURCES
     src/drivers/trng_driver.c
 )
 
-# Emulation sources (replace hardware drivers)
-if(EMULATION_MODE)
-    set(EMULATION_SOURCES
-        src/drivers/emulation/puf_emulation.c
-        src/drivers/emulation/crypto_emulation.c
-        src/drivers/emulation/trng_emulation.c
-    )
-    list(APPEND DRIVER_SOURCES ${EMULATION_SOURCES})
-endif()
+# In emulation mode, we use the existing driver files which have
+# conditional compilation for emulation vs hardware
 
 # Main executable
 add_executable(${PROJECT_NAME}
     ${CORE_SOURCES}
     ${CRYPTO_SOURCES}
+    src/crypto/crypto_stub.c  # Add stub implementations
     ${PROTOCOL_SOURCES}
     ${DRIVER_SOURCES}
 )

@@ -7,6 +7,7 @@
 #ifdef EMULATION_MODE
 #include <signal.h>
 #include <unistd.h>
+#include <stdlib.h>
 #endif
 
 static volatile bool g_running = true;
@@ -23,7 +24,7 @@ static void signal_handler(int sig) {
 static void log_message(const char *msg, int level) {
     const char *level_str[] = {"ERROR", "WARN", "INFO", "DEBUG"};
     if (level < 0 || level > 3) level = 2;
-    printf("[%s] %s\n", level_str[level], msg);
+    fprintf(stderr, "[%s] %s\n", level_str[level], msg);
 }
 
 static void tamper_handler(uint32_t tamper_flags) {
@@ -80,13 +81,21 @@ int main(void) {
         rx_len = fread(g_rx_buffer, 1, sizeof(protocol_header_t), stdin);
         if (rx_len == sizeof(protocol_header_t)) {
             protocol_header_t *hdr = (protocol_header_t *)g_rx_buffer;
+            fprintf(stderr, "[MAIN] Received header: magic=%.4s, length=%u\n", hdr->magic, hdr->length);
+            
             if (hdr->length > 0 && hdr->length < sizeof(g_rx_buffer) - sizeof(protocol_header_t)) {
                 size_t payload_len = fread(g_rx_buffer + sizeof(protocol_header_t), 
                                          1, hdr->length, stdin);
+                fprintf(stderr, "[MAIN] Read payload: %zu bytes (expected %u)\n", payload_len, hdr->length);
                 if (payload_len == hdr->length) {
                     rx_len += payload_len;
                 }
             }
+        } else if (rx_len == 0 && feof(stdin)) {
+            fprintf(stderr, "[MAIN] EOF reached, exiting\n");
+            break;
+        } else if (rx_len > 0) {
+            fprintf(stderr, "[MAIN] Incomplete header received: %zu bytes\n", rx_len);
         }
         #else
         #endif

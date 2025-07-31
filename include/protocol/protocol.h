@@ -67,6 +67,18 @@ typedef struct __attribute__((packed)) {
     uint8_t  hmac[32];
 } msg_key_response_t;
 
+/* Error codes */
+enum protocol_error_code {
+    ERR_INVALID_QUOTE      = 0x1001,
+    ERR_QUOTE_EXPIRED      = 0x1002,
+    ERR_INVALID_SIGNATURE  = 0x1003,
+    ERR_RATE_LIMIT         = 0x1004,
+    ERR_INTERNAL           = 0x1005,
+    ERR_UNSUPPORTED        = 0x1006,
+    ERR_INVALID_SESSION    = 0x1007,
+    ERR_TAMPER_DETECTED    = 0x1008
+};
+
 /* Error message */
 typedef struct __attribute__((packed)) {
     protocol_header_t header;
