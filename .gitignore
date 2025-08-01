@@ -61,3 +61,8 @@ cmake_install.cmake
 compile_commands.json
 CTestTestfile.cmake
 _deps/
+
+# Rust build artifacts
+rust_crypto/target/
+rust_crypto/Cargo.lock
+build_rust/
