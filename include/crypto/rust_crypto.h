@@ -157,6 +157,32 @@ int rust_aes_gcm_decrypt(
     uint8_t* plaintext
 );
 
+/**
+ * Compute SHA256 hash
+ * @param data Data to hash
+ * @param data_len Length of data
+ * @param output Buffer for hash output (must be at least 32 bytes)
+ * @param output_len Length of output buffer
+ * @return 0 on success, error code on failure
+ */
+int rust_sha256(
+    const uint8_t* data,
+    size_t data_len,
+    uint8_t* output,
+    size_t output_len
+);
+
+/**
+ * Get device root key (PUF-derived)
+ * @param output Buffer for root key (must be at least 32 bytes)
+ * @param output_len Length of output buffer
+ * @return 0 on success, error code on failure
+ */
+int rust_get_device_root_key(
+    uint8_t* output,
+    size_t output_len
+);
+
 #ifdef __cplusplus
 }
 #endif

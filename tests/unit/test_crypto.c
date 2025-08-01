@@ -67,10 +67,28 @@ void test_hash_operations() {
     mcu_rot_status_t status = sha256(data, sizeof(data), hash);
     assert(status == MCU_ROT_SUCCESS);
     
-    // Verify hash is filled (stub fills with pattern)
-    assert(hash[0] == 0xAA);
+    #ifdef USE_RUST_CRYPTO
+    // With Rust crypto, verify hash is not all zeros (real SHA256)
+    int all_zero = 1;
+    for (size_t i = 0; i < MCU_ROT_HASH_SIZE; i++) {
+        if (hash[i] != 0) {
+            all_zero = 0;
+            break;
+        }
+    }
+    assert(!all_zero);
     
-    printf("✓ Hash operations passed\n");
+    // Test consistency - same input should produce same hash
+    uint8_t hash2[MCU_ROT_HASH_SIZE];
+    status = sha256(data, sizeof(data), hash2);
+    assert(status == MCU_ROT_SUCCESS);
+    assert(memcmp(hash, hash2, MCU_ROT_HASH_SIZE) == 0);
+    printf("✓ Real SHA256 hash operations passed\n");
+    #else
+    // Verify hash is filled with stub pattern
+    assert(hash[0] == 0xAA);
+    printf("✓ Stub hash operations passed\n");
+    #endif
 }
 
 int main() {

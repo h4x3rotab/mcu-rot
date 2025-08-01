@@ -79,22 +79,36 @@ set(CORE_SOURCES
     src/core/memory_protection.c
 )
 
-set(CRYPTO_SOURCES
-    src/crypto/kdf.c
-    src/crypto/hkdf.c
-    src/crypto/aes_gcm.c
-    src/crypto/hmac.c
-    src/crypto/ecdsa.c
-    src/crypto/random.c
-)
-
-set(PROTOCOL_SOURCES
-    src/protocol/protocol_handler.c
-    src/protocol/message_parser.c
-    src/protocol/session_manager.c
-    src/protocol/quote_validator.c
-    src/protocol/dcap_parser.c
-)
+# Conditional crypto sources based on Rust usage
+if(USE_RUST_CRYPTO)
+    set(CRYPTO_SOURCES
+        src/crypto/ecdsa.c
+        src/crypto/random.c
+    )
+    # Exclude quote_validator.c when using Rust crypto (functions provided by Rust)
+    set(PROTOCOL_SOURCES
+        src/protocol/protocol_handler.c
+        src/protocol/message_parser.c
+        src/protocol/session_manager.c
+        src/protocol/dcap_parser.c
+    )
+else()
+    set(CRYPTO_SOURCES
+        src/crypto/kdf.c
+        src/crypto/hkdf.c
+        src/crypto/aes_gcm.c
+        src/crypto/hmac.c
+        src/crypto/ecdsa.c
+        src/crypto/random.c
+    )
+    set(PROTOCOL_SOURCES
+        src/protocol/protocol_handler.c
+        src/protocol/message_parser.c
+        src/protocol/session_manager.c
+        src/protocol/quote_validator.c
+        src/protocol/dcap_parser.c
+    )
+endif()
 
 set(DRIVER_SOURCES
     src/drivers/uart_driver.c

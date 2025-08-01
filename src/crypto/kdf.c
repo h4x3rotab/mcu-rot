@@ -26,3 +26,23 @@ mcu_rot_status_t kdf_derive_domain_key(const uint8_t *root_key,
     
     return MCU_ROT_SUCCESS;
 }
+
+/* Get device root key derived from PUF */
+mcu_rot_status_t get_device_root_key(uint8_t *key) {
+    if (!key) {
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    #ifdef EMULATION_MODE
+    fprintf(stderr, "[KDF] Getting device root key (emulation)\n");
+    /* Stub: Generate deterministic key for emulation */
+    const uint8_t seed[] = "mcu_rot_device_root_key_seed_12345678";
+    memcpy(key, seed, 32);
+    #else
+    /* TODO: Use PUF to derive device-unique root key */
+    extern mcu_rot_status_t puf_derive_key(uint8_t *key);
+    return puf_derive_key(key);
+    #endif
+    
+    return MCU_ROT_SUCCESS;
+}

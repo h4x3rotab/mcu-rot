@@ -11,8 +11,8 @@
 #endif
 
 static volatile bool g_running = true;
-static uint8_t g_rx_buffer[4096];
-static uint8_t g_tx_buffer[4096];
+static uint8_t g_rx_buffer[32768];  // Increased for DCAP quotes with collateral (18KB+)
+static uint8_t g_tx_buffer[32768];
 
 #ifdef EMULATION_MODE
 static void signal_handler(int sig) {

@@ -1,7 +1,8 @@
 use crate::types::*;
 use hkdf::Hkdf;
 use sha2::Sha256;
-use aes_gcm::{Aes256Gcm, Key, Nonce, Aead, NewAead};
+use aes_gcm::{Aes256Gcm, KeyInit, AeadInPlace, Nonce};
+use aes_gcm::aead::{Key, Tag};
 use ring::hmac;
 
 /// Derive TEE-specific key using HKDF-SHA256
@@ -96,20 +97,21 @@ pub fn aes_gcm_encrypt_internal(
     }
     
     // Create AES-GCM cipher
-    let key = Key::from_slice(key);
+    let key = Key::<Aes256Gcm>::from_slice(key);
     let cipher = Aes256Gcm::new(key);
     let nonce = Nonce::from_slice(iv);
     
-    // Encrypt the data
-    let encrypted = cipher
-        .encrypt(nonce, aes_gcm::Payload { msg: plaintext, aad })
+    // Prepare data with AAD for encryption
+    let mut buffer = Vec::with_capacity(plaintext.len() + 16);
+    buffer.extend_from_slice(plaintext);
+    
+    // Encrypt in place
+    let tag_bytes = cipher
+        .encrypt_in_place_detached(nonce, aad, &mut buffer)
         .map_err(|_| CryptoError::EncryptionFailed)?;
     
-    // Split encrypted data into ciphertext and tag
-    let (ct, tag_bytes) = encrypted.split_at(plaintext.len());
-    
-    ciphertext.copy_from_slice(ct);
-    tag.copy_from_slice(tag_bytes);
+    ciphertext.copy_from_slice(&buffer);
+    tag.copy_from_slice(tag_bytes.as_slice());
     
     Ok(())
 }
@@ -140,21 +142,67 @@ pub fn aes_gcm_decrypt_internal(
     }
     
     // Create AES-GCM cipher
-    let key = Key::from_slice(key);
+    let key = Key::<Aes256Gcm>::from_slice(key);
     let cipher = Aes256Gcm::new(key);
     let nonce = Nonce::from_slice(iv);
     
-    // Combine ciphertext and tag
-    let mut encrypted = Vec::with_capacity(ciphertext.len() + tag.len());
-    encrypted.extend_from_slice(ciphertext);
-    encrypted.extend_from_slice(tag);
+    // We don't need to combine - decrypt_in_place_detached handles separately
     
-    // Decrypt the data
-    let decrypted = cipher
-        .decrypt(nonce, aes_gcm::Payload { msg: &encrypted, aad })
+    // Prepare buffer for decryption
+    let mut buffer = Vec::from(ciphertext);
+    let tag_slice = Tag::<Aes256Gcm>::from_slice(tag);
+    
+    // Decrypt in place
+    cipher
+        .decrypt_in_place_detached(nonce, aad, &mut buffer, tag_slice)
         .map_err(|_| CryptoError::DecryptionFailed)?;
     
-    plaintext.copy_from_slice(&decrypted);
+    plaintext.copy_from_slice(&buffer);
+    
+    Ok(())
+}
+
+/// Compute SHA256 hash
+pub fn compute_sha256(data: &[u8], output: &mut [u8]) -> Result<(), CryptoError> {
+    use sha2::{Digest, Sha256};
+    
+    if output.len() < 32 {
+        return Err(CryptoError::InvalidDataLength);
+    }
+    
+    let mut hasher = Sha256::new();
+    hasher.update(data);
+    let result = hasher.finalize();
+    
+    output[..32].copy_from_slice(&result);
+    
+    Ok(())
+}
+
+/// Get device root key (emulated PUF-derived key)
+pub fn get_device_root_key_internal(output: &mut [u8]) -> Result<(), CryptoError> {
+    use sha2::{Digest, Sha256};
+    
+    if output.len() < 32 {
+        return Err(CryptoError::InvalidDataLength);
+    }
+    
+    // In emulation mode, derive a deterministic key from system info
+    // In real hardware, this would use PUF (Physical Unclonable Function)
+    let device_info = b"MCU_ROT_DEVICE_EMULATION_SEED_v1.0";
+    let mut hasher = Sha256::new();
+    hasher.update(device_info);
+    
+    // Add some entropy based on compile-time info for uniqueness
+    #[cfg(debug_assertions)]
+    hasher.update(b"_DEBUG_BUILD");
+    #[cfg(not(debug_assertions))]
+    hasher.update(b"_RELEASE_BUILD");
+    
+    let result = hasher.finalize();
+    output[..32].copy_from_slice(&result);
+    
+    eprintln!("[CRYPTO] Generated device root key (emulated PUF)");
     
     Ok(())
 }

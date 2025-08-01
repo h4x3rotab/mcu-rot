@@ -1,7 +1,5 @@
-use std::os::raw::{c_char, c_int, c_uchar, c_uint};
-use std::ffi::{CStr, CString};
+use std::os::raw::{c_int, c_uchar, c_uint};
 use std::slice;
-use std::ptr;
 
 // Re-export main modules
 pub mod dcap_verification;
@@ -229,6 +227,53 @@ pub extern "C" fn rust_aes_gcm_encrypt(
         ciphertext_slice,
         tag_slice,
     ) {
+        Ok(_) => MCU_ROT_SUCCESS,
+        Err(_) => MCU_ROT_ERROR_CRYPTO_FAIL,
+    }
+}
+
+/// Compute SHA256 hash
+#[no_mangle]
+pub extern "C" fn rust_sha256(
+    data: *const c_uchar,
+    data_len: usize,
+    output: *mut c_uchar,
+    output_len: usize,
+) -> c_int {
+    if data.is_null() || output.is_null() {
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    if output_len < 32 {  // SHA256 output is 32 bytes
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    let data_slice = unsafe { slice::from_raw_parts(data, data_len) };
+    let output_slice = unsafe { slice::from_raw_parts_mut(output, 32) };
+    
+    match compute_sha256(data_slice, output_slice) {
+        Ok(_) => MCU_ROT_SUCCESS,
+        Err(_) => MCU_ROT_ERROR_CRYPTO_FAIL,
+    }
+}
+
+/// Get device root key (PUF-derived)
+#[no_mangle]
+pub extern "C" fn rust_get_device_root_key(
+    output: *mut c_uchar,
+    output_len: usize,
+) -> c_int {
+    if output.is_null() {
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    if output_len < 32 {  // Key is 32 bytes
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    let output_slice = unsafe { slice::from_raw_parts_mut(output, 32) };
+    
+    match get_device_root_key_internal(output_slice) {
         Ok(_) => MCU_ROT_SUCCESS,
         Err(_) => MCU_ROT_ERROR_CRYPTO_FAIL,
     }

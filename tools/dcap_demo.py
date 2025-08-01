@@ -54,7 +54,7 @@ def create_mock_sgx_quote():
     return quote
 
 def create_key_request_message(quote):
-    """Create a KEY_REQUEST message containing the quote"""
+    """Create a KEY_REQUEST message containing the quote (no collateral for mock demo)"""
     
     # Protocol header
     magic = b"MROT"
@@ -65,14 +65,15 @@ def create_key_request_message(quote):
     # Key request payload
     quote_type = 1  # TEE_TYPE_SGX
     quote_length = len(quote)
+    collateral_length = 0  # No collateral for mock demo
     key_id = b'demo_key_id_1234'  # 16 bytes
     nonce = b'\x99' * 32  # 32 bytes nonce
     
     # Calculate total payload length
-    payload_length = 4 + 4 + 16 + 32 + quote_length  # quote_type + quote_length + key_id + nonce + quote
+    payload_length = 4 + 4 + 4 + 16 + 32 + quote_length  # quote_type + quote_length + collateral_length + key_id + nonce + quote
     
     header = struct.pack('<4sHHII', magic, version, msg_type, payload_length, sequence)
-    payload = struct.pack('<II16s32s', quote_type, quote_length, key_id, nonce) + quote
+    payload = struct.pack('<III16s32s', quote_type, quote_length, collateral_length, key_id, nonce) + quote
     
     return header + payload
 

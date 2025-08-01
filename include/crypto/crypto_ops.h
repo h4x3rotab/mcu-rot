@@ -13,6 +13,8 @@ mcu_rot_status_t kdf_derive_domain_key(const uint8_t *root_key,
                                        const uint8_t *context, size_t context_len,
                                        uint8_t *out_key, size_t out_len);
 
+mcu_rot_status_t get_device_root_key(uint8_t *key);
+
 mcu_rot_status_t hkdf_derive_tee_key(const uint8_t *master_key,
                                      const tee_identity_t *identity,
                                      const key_id_t *key_id,
@@ -62,6 +64,11 @@ mcu_rot_status_t generate_nonce(uint8_t *nonce);
 /* Secure memory operations */
 void secure_zero(void *ptr, size_t len);
 int secure_compare(const void *a, const void *b, size_t len);
+
+/* DCAP quote validation */
+mcu_rot_status_t validate_dcap_quote(const uint8_t *quote, size_t quote_len,
+                                    const uint8_t *collateral, size_t collateral_len,
+                                    quote_validation_result_t *result);
 
 /* Crypto subsystem initialization */
 mcu_rot_status_t crypto_init(void);

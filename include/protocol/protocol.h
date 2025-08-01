@@ -54,9 +54,13 @@ typedef struct __attribute__((packed)) {
     protocol_header_t header;
     uint32_t quote_type;
     uint32_t quote_length;
+    uint32_t collateral_length;  /* Length of collateral data (0 if none) */
     uint8_t  key_id[16];
     uint8_t  nonce[32];
-    /* Variable length quote follows */
+    /* Variable length data follows:
+     * - quote_length bytes of quote data
+     * - collateral_length bytes of collateral data (if collateral_length > 0)
+     */
 } msg_key_request_t;
 
 /* Key response message */

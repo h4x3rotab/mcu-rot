@@ -1,0 +1,1 @@
+/home/h4x/workspace/mcu-rot/rust_crypto/target/release/libmcu_rot_crypto.a: /home/h4x/workspace/mcu-rot/rust_crypto/src/crypto_ops.rs /home/h4x/workspace/mcu-rot/rust_crypto/src/dcap_verification.rs /home/h4x/workspace/mcu-rot/rust_crypto/src/lib.rs /home/h4x/workspace/mcu-rot/rust_crypto/src/types.rs

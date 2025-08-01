@@ -173,4 +173,73 @@ mcu_rot_status_t validate_dcap_quote(const uint8_t *quote, size_t quote_len,
     return MCU_ROT_SUCCESS;
 }
 
+/* SHA256 hash using Rust implementation */
+mcu_rot_status_t sha256(const uint8_t *data, size_t len, uint8_t *hash) {
+    if (!data || len == 0 || !hash) {
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    int result = rust_sha256(data, len, hash, MCU_ROT_HASH_SIZE);
+    
+    if (result != RUST_MCU_ROT_SUCCESS) {
+        fprintf(stderr, "[CRYPTO] SHA256 computation failed: %d\n", result);
+        return MCU_ROT_ERROR_CRYPTO_FAIL;
+    }
+    
+    return MCU_ROT_SUCCESS;
+}
+
+/* Get device root key using Rust crypto */
+mcu_rot_status_t get_device_root_key(uint8_t *key) {
+    if (!key) {
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    int result = rust_get_device_root_key(key, MCU_ROT_KEY_SIZE);
+    
+    if (result != RUST_MCU_ROT_SUCCESS) {
+        fprintf(stderr, "[CRYPTO] Device root key derivation failed: %d\n", result);
+        return MCU_ROT_ERROR_CRYPTO_FAIL;
+    }
+    
+    return MCU_ROT_SUCCESS;
+}
+
+/* Quote validation wrapper */
+mcu_rot_status_t validate_quote(tee_type_t quote_type, const uint8_t *quote, size_t quote_len,
+                               quote_validation_result_t *result) {
+    (void)quote_type; /* Suppress unused parameter warning */
+    
+    if (!quote || quote_len == 0 || !result) {
+        return MCU_ROT_ERROR_INVALID_PARAM;
+    }
+    
+    /* For now, use DCAP validation for all quote types */
+    return validate_dcap_quote(quote, quote_len, NULL, 0, result);
+}
+
+/* Secure utility functions using Rust crypto */
+void secure_zero(void *ptr, size_t len) {
+    #ifdef USE_RUST_CRYPTO
+    volatile uint8_t *p = (volatile uint8_t *)ptr;
+    while (len--) {
+        *p++ = 0;
+    }
+    #else
+    memset(ptr, 0, len);
+    #endif
+}
+
+int secure_compare(const void *a, const void *b, size_t len) {
+    const uint8_t *pa = (const uint8_t *)a;
+    const uint8_t *pb = (const uint8_t *)b;
+    uint8_t result = 0;
+    
+    for (size_t i = 0; i < len; i++) {
+        result |= pa[i] ^ pb[i];
+    }
+    
+    return result == 0 ? 0 : -1;  // Return 0 for equal, -1 for different
+}
+
 #endif /* USE_RUST_CRYPTO */

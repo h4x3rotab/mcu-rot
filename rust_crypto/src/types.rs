@@ -1,4 +1,4 @@
-use std::fmt;
+// Standard types and error definitions
 
 /// TEE identity structure
 #[derive(Debug, Clone)]
